@@ -17,7 +17,7 @@ export type ProjectFormData = {
 
 type ProjectFormProps = {
   initialData?: ProjectFormData;
-  onSubmit: (data: ProjectFormData) => void;
+  onSubmit: (data: ProjectFormData) => Promise<void>;
   isEdit?: boolean;
 };
 
@@ -50,7 +50,7 @@ const ProjectForm: React.FC<ProjectFormProps> = ({
   };
 
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     
@@ -87,13 +87,15 @@ const ProjectForm: React.FC<ProjectFormProps> = ({
       image: profileImagePreview || formData.image
     };
     
-    onSubmit(finalFormData);
-    setIsLoading(false);
-    
-    toast({
-      title: isEdit ? "Project Updated" : "Project Created",
-      description: isEdit ? "Your project has been updated successfully." : "Your project has been created successfully.",
-    });
+    try {
+      // Await the real save. Pages navigate + toast success only on success;
+      // they toast the failure themselves so we never claim success here.
+      await onSubmit(finalFormData);
+    } catch (error) {
+      console.error('Submit failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleImageClick = () => {

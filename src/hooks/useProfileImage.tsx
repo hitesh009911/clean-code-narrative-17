@@ -1,44 +1,25 @@
 import { useState, useEffect } from 'react';
+import { profileDpUrl } from '@/lib/assets';
 
 /**
- * Custom hook to get and watch for changes to the profile image in localStorage
- * @returns The current profile image URL or null if not set
+ * Returns your profile DP URL.
+ *
+ * The canonical DP lives in Supabase Storage (public-assets/profile/dp.png).
+ * We keep it simple: the hook always returns that public URL. Visitors see
+ * the same image; the admin page re-uploads to change it, no redeploy needed.
  */
 export const useProfileImage = () => {
-  const [profileImage, setProfileImage] = useState<string | null>(null);
-  
-  // Set the default image path for when no profile image is available
-  const defaultImage = "/lovable-uploads/0b1d6edc-9ac8-441a-8901-f8943162486d.png";
+  const [profileImage, setProfileImage] = useState<string>(() => profileDpUrl());
 
   useEffect(() => {
-    // Initial load
-    loadProfileImage();
-
-    // Set up event listeners
-    window.addEventListener('storage', loadProfileImage);
-    window.addEventListener('storage-local', loadProfileImage);
-    
-    // Clean up
+    const refresh = () => setProfileImage(profileDpUrl());
+    window.addEventListener('storage', refresh);
+    window.addEventListener('storage-local', refresh);
     return () => {
-      window.removeEventListener('storage', loadProfileImage);
-      window.removeEventListener('storage-local', loadProfileImage);
+      window.removeEventListener('storage', refresh);
+      window.removeEventListener('storage-local', refresh);
     };
   }, []);
-  
-  // We're defining the function directly in this scope to avoid dependency issues
-  function loadProfileImage() {
-    // Try direct localStorage first for immediate access
-    const directImage = localStorage.getItem("userProfileImage") || 
-                        sessionStorage.getItem("userProfileImage");
-                        
-    if (directImage) {
-      setProfileImage(directImage);
-      return;
-    }
-
-    // If no image is found, use the default image
-    setProfileImage(defaultImage);
-  }
 
   return profileImage;
 };

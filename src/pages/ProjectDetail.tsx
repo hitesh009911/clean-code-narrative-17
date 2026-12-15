@@ -110,13 +110,7 @@ const ProjectDetail = () => {
               ))}
             </div>
             
-            <div className="flex justify-between items-center pt-6 border-t border-border/30">
-              <Button variant="outline" asChild>
-                <Link to="/projects">
-                  View All Projects
-                </Link>
-              </Button>
-              
+            <div className="flex justify-end items-center pt-6 border-t border-border/30">
               {project.github_url ? (
                 <Button asChild className="flex items-center gap-2">
                   <a href={project.github_url} target="_blank" rel="noopener noreferrer">

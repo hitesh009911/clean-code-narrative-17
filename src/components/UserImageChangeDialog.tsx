@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Image, Upload } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { supabase } from "@/integrations/supabase/client";
+import { ASSETS_BUCKET, profileDpPath, profileDpUrl } from "@/lib/assets";
 
 interface UserImageChangeDialogProps {
   currentImage: string;
@@ -61,17 +63,24 @@ const UserImageChangeDialog: React.FC<UserImageChangeDialogProps> = ({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setIsLoading(true);
-    
+
     try {
       let newImage = currentImage;
-      
-      if (tabValue === "upload" && previewImage) {
-        if (selectedFile) {
-          // Use the base64 representation
-          newImage = previewImage;
-        }
+
+      if (tabValue === "upload" && selectedFile) {
+        // Upload to Supabase Storage (public-assets/profile/dp.png).
+        // Requires the admin write policy from the bucket migration.
+        const { error } = await supabase.storage
+          .from(ASSETS_BUCKET)
+          .upload(profileDpPath, selectedFile, {
+            contentType: selectedFile.type || "image/png",
+            upsert: true,
+          });
+
+        if (error) throw error;
+        newImage = profileDpUrl();
       } else if (tabValue === "url" && imageUrl) {
         newImage = imageUrl;
       } else {
@@ -82,34 +91,34 @@ const UserImageChangeDialog: React.FC<UserImageChangeDialogProps> = ({
         setIsLoading(false);
         return;
       }
-      
-      // Important: Store with the consistent key
-      const imageKey = "userProfileImage";
-      
-      // Force update localStorage directly to ensure persistence
-      localStorage.setItem(imageKey, newImage);
-      sessionStorage.setItem(imageKey, newImage);
-      
-      // Make sure to tell the parent component about the change
+
+      // Mirror the public URL into the profiles row (best-effort) and
+      // localStorage so this tab updates immediately.
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from("profiles")
+          .update({ profile_image: newImage })
+          .eq("id", user.id);
+      }
+      localStorage.setItem("userProfileImage", newImage);
+      sessionStorage.setItem("userProfileImage", newImage);
+
       onImageChange(newImage);
-      
-      // Dispatch events to ensure all components are updated
-      window.dispatchEvent(new Event('storage'));
-      window.dispatchEvent(new Event('storage-local'));
-      
-      // Show success message
+      window.dispatchEvent(new Event("storage"));
+      window.dispatchEvent(new Event("storage-local"));
+
       toast({
         title: "Success",
         description: "Profile image updated successfully",
       });
-      
-      // Close dialog after successful update
       setIsOpen(false);
     } catch (error) {
       console.error("Image update error:", error);
       toast({
         title: "Error",
-        description: "Failed to update profile image",
+        description:
+          error instanceof Error ? error.message : "Failed to update profile image",
         variant: "destructive",
       });
     } finally {

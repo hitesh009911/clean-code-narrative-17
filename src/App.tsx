@@ -40,10 +40,11 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/skills" element={<Skills />} />
               <Route path="/projects" element={<Projects />} />
-              <Route path="/projects/:id" element={<ProjectDetail />} />
+              {/* Static segments before :id so they don't depend on router ranking */}
               <Route path="/projects/manage" element={<ProjectManage />} />
               <Route path="/projects/new" element={<ProjectNew />} />
               <Route path="/projects/edit/:id" element={<ProjectEdit />} />
+              <Route path="/projects/:id" element={<ProjectDetail />} />
               <Route path="/contact" element={<Contact />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

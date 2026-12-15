@@ -20,8 +20,8 @@ type ProjectsState = {
   fetchProjects: () => Promise<void>;
   getProjectById: (id: string) => Project | undefined;
   addProject: (project: Omit<Project, 'id' | 'created_by' | 'created_at' | 'updated_at'>) => Promise<Project | null>;
-  updateProject: (id: string, project: Partial<Omit<Project, 'id' | 'created_by' | 'created_at' | 'updated_at'>>) => Promise<void>;
-  deleteProject: (id: string) => Promise<void>;
+  updateProject: (id: string, project: Partial<Omit<Project, 'id' | 'created_by' | 'created_at' | 'updated_at'>>) => Promise<boolean>;
+  deleteProject: (id: string) => Promise<boolean>;
 };
 
 export const useProjectsStore = create<ProjectsState>((set, get) => ({
@@ -107,11 +107,20 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
           projects: state.projects.map(p => p.id === id ? updatedProject : p),
           isLoading: false
         }));
+      } else {
+        // DB update succeeded but refetch failed — apply the change locally
+        // so the user doesn't see stale data, and don't leave isLoading stuck.
+        set(state => ({
+          projects: state.projects.map(p => p.id === id ? { ...p, ...projectData } : p),
+          isLoading: false
+        }));
       }
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
       set({ error: errorMessage, isLoading: false });
       console.error('Error updating project:', error);
+      return false;
     }
   },
 
@@ -129,10 +138,12 @@ export const useProjectsStore = create<ProjectsState>((set, get) => ({
         projects: state.projects.filter(p => p.id !== id),
         isLoading: false
       }));
+      return true;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
       set({ error: errorMessage, isLoading: false });
       console.error('Error deleting project:', error);
+      return false;
     }
   }
 }));
