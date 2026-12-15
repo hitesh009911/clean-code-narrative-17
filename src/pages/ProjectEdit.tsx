@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { ArrowLeft, Eye } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,46 +8,56 @@ import ProjectForm, { ProjectFormData } from "@/components/ProjectForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProjectsStore } from "@/stores/projectsStore";
 import { useToast } from "@/hooks/use-toast";
+import { useBfcacheGuard } from "@/hooks/useBfcacheGuard";
 
 const ProjectEdit = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  const { getProjectById, updateProject } = useProjectsStore();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { getProjectById, updateProject, fetchProjects, isLoading: projectsLoading } = useProjectsStore();
   const { toast } = useToast();
-  
-  const [mounted, setMounted] = useState(false);
+  useBfcacheGuard();
+
   const project = id ? getProjectById(id) : null;
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (isAuthenticated) {
+      fetchProjects();
+    }
+  }, [isAuthenticated, fetchProjects]);
 
   useEffect(() => {
-    if (mounted) {
-      if (!isAuthenticated) {
-        navigate('/');
-      } else if (id && !project) {
-        toast({
-          title: "Project not found",
-          description: "The project you're trying to edit doesn't exist.",
-          variant: "destructive"
-        });
-        navigate('/projects/manage');
-      }
+    if (authLoading || projectsLoading) return;
+    if (!isAuthenticated) {
+      navigate('/');
+    } else if (id && !project) {
+      toast({
+        title: "Project not found",
+        description: "The project you're trying to edit doesn't exist.",
+        variant: "destructive"
+      });
+      navigate('/projects/manage');
     }
-  }, [mounted, isAuthenticated, project, navigate, id, toast]);
+  }, [authLoading, projectsLoading, isAuthenticated, project, navigate, id, toast]);
 
-  if (!mounted || !isAuthenticated || !project) return null;
+  if (authLoading || projectsLoading || !isAuthenticated || !project) return null;
 
   const handleSubmit = async (data: ProjectFormData) => {
     if (id) {
-      await updateProject(id, data);
-      toast({
-        title: "Project Updated",
-        description: "Your project has been updated successfully."
-      });
-      navigate('/projects/manage');
+      const ok = await updateProject(id, data);
+      if (ok) {
+        toast({
+          title: "Project Updated",
+          description: "Your project has been updated successfully."
+        });
+        navigate('/projects/manage');
+      } else {
+        toast({
+          title: "Couldn't update project",
+          description: "Network problem or server error — your changes were NOT saved. Check connection and try again.",
+          variant: "destructive"
+        });
+      }
     }
   };
 

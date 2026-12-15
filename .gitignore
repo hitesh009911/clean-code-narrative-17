@@ -1,3 +1,8 @@
+# Env files (set these in Vercel dashboard for production)
+.env
+.env.local
+.env.*.local
+
 # Logs
 logs
 *.log

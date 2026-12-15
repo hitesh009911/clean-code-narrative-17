@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import AdminLogin from "@/components/AdminLogin";
 import { useProfileImage } from "@/hooks/useProfileImage";
+import { badgeUrl } from "@/lib/assets";
 import SplineFallback from "@/components/SplineFallback";
 
 const skillCategories = [
@@ -50,39 +51,46 @@ const skillCategories = [
 
 const certifications = [
   {
+    name: "AWS Certified Generative AI Developer - Professional",
+    issuer: "Amazon Web Services",
+    date: "2026",
+    url: "https://www.credly.com/badges/ff8d2394-ef4f-47ee-bbb0-f4c48d957574",
+    image: badgeUrl("aws-genai"),
+  },
+  {
     name: "AWS Certified Developer – Associate",
     issuer: "Amazon Web Services",
     date: "2023",
     url: "https://www.credly.com/badges/272b0336-8f16-4f67-9974-3e09fa43ada1",
-    image: "/badges/aws.png"
+    image: badgeUrl("aws")
   },
   {
     name: "GitLab Certified CI/CD Associate",
     issuer: "GitLab",
     date: "2023",
     url: "https://www.credly.com/badges/c7828e36-13f9-41ad-8bfb-0096b9191822",
-    image: "/badges/gitlab.png"
+    image: badgeUrl("gitlab")
   },
   {
     name: "PCAP™ – Certified Associate Python Programmer",
     issuer: "Python Institute",
     date: "2023",
     url: "https://www.credly.com/badges/b3af393c-0886-4232-a6b3-9addd68a1d60",
-    image: "/badges/python.png"
+    image: badgeUrl("python")
   },
   {
     name: "Google Cybersecurity Professional Certificate",
     issuer: "Coursera",
     date: "2024",
     url: "https://www.credly.com/badges/9f0f28a7-4dc3-402b-a63a-a899945124ee",
-    image: "/badges/google.png"
+    image: badgeUrl("google")
   },
   {
     name: "Cybersecurity Fundamentals",
     issuer: "IBM-SkillsBuild",
     date: "2024",
     url: "https://www.credly.com/badges/4162d661-1f87-4088-828b-37e6bcfaf530",
-    image: "/badges/ibm.png"
+    image: badgeUrl("ibm")
   }
 ];
 
@@ -352,9 +360,9 @@ const Skills = () => {
                 <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl" />
                 <div className="h-32 w-32 mb-6 relative">
                   <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  <img 
-                    src={cert.image} 
-                    alt={cert.name} 
+                  <img
+                    src={cert.image}
+                    alt={cert.name}
                     className="h-full w-full object-contain relative z-10 transition-transform duration-500 group-hover:scale-110"
                   />
                 </div>

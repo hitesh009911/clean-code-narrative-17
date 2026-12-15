@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, LogOut, Plus, Settings, Trash2, Key, ImageIcon, Github } from "lucide-react";
+import { ArrowLeft, LogOut, Plus, Pencil, Trash2, Key, ImageIcon, Github } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -9,44 +9,49 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProjectsStore } from "@/stores/projectsStore";
 import PasswordChangeDialog from "@/components/PasswordChangeDialog";
 import UserImageChangeDialog from "@/components/UserImageChangeDialog";
+import DeleteProjectDialog from "@/components/DeleteProjectDialog";
 import { useProfileImage } from "@/hooks/useProfileImage";
+import { useBfcacheGuard } from "@/hooks/useBfcacheGuard";
 
 const ProjectManage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, isLoading: authLoading } = useAuth();
   const { projects, deleteProject, fetchProjects, isLoading } = useProjectsStore();
   const { toast } = useToast();
-
-  const [mounted, setMounted] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<{ id: string; title: string } | null>(null);
   const profileImage = useProfileImage();
+  useBfcacheGuard();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted && !isAuthenticated) {
-      navigate('/');
-    }
-  }, [mounted, isAuthenticated, navigate]);
-
-  useEffect(() => {
-    if (mounted && isAuthenticated) {
-      fetchProjects();
-    }
-  }, [mounted, isAuthenticated, fetchProjects]);
-
-  if (!mounted || !isAuthenticated) return null;
-
-  const handleDelete = async (id: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete "${title}"?`)) {
-      await deleteProject(id);
+  const handleDelete = async (project: { id: string; title: string }) => {
+    const ok = await deleteProject(project.id);
+    if (ok) {
       toast({
         title: "Project Deleted",
-        description: `"${title}" has been removed.`,
+        description: `"${project.title}" has been removed.`,
+      });
+    } else {
+      toast({
+        title: "Couldn't delete project",
+        description: "Network problem or server error — the project was NOT deleted. Check connection and try again.",
+        variant: "destructive",
       });
     }
+    setProjectToDelete(null);
   };
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      navigate('/');
+    }
+  }, [authLoading, isAuthenticated, navigate]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchProjects();
+    }
+  }, [isAuthenticated, fetchProjects]);
+
+  if (authLoading || !isAuthenticated) return null;
 
   const handleLogout = () => {
     logout();
@@ -57,8 +62,10 @@ const ProjectManage = () => {
     navigate('/');
   };
 
+  // The dialog uploads to Supabase Storage and returns the public URL.
+  // Keeping the localStorage mirror makes the new DP appear immediately
+  // in this tab without a reload.
   const handleProfileImageChange = (newImage: string) => {
-    // Write directly to storage for immediate effect
     localStorage.setItem("userProfileImage", newImage);
     sessionStorage.setItem("userProfileImage", newImage);
 
@@ -67,16 +74,11 @@ const ProjectManage = () => {
       description: "Your profile image has been updated successfully.",
     });
 
-    // Force a refresh to ensure the image updates everywhere
     window.dispatchEvent(new Event('storage'));
     window.dispatchEvent(new Event('storage-local'));
   };
 
-  // Default image is now the uploaded profile image
-  const defaultImage = "/lovable-uploads/0b1d6edc-9ac8-441a-8901-f8943162486d.png";
-
-  // Use the profile image or default if not available
-  const displayImage = profileImage || defaultImage;
+  const displayImage = profileImage;
 
   return (
     <div className="relative min-h-screen bg-background pt-16">
@@ -97,13 +99,6 @@ const ProjectManage = () => {
                   <AvatarImage
                     src={displayImage}
                     alt="Profile"
-                    onError={(e) => {
-                      // If image fails to load, use the default
-                      const target = e.target as HTMLImageElement;
-                      if (target.src !== defaultImage) {
-                        target.src = defaultImage;
-                      }
-                    }}
                   />
                   <AvatarFallback>👤</AvatarFallback>
                 </Avatar>
@@ -212,13 +207,13 @@ const ProjectManage = () => {
                             </Button>
                             <Button variant="outline" size="sm" asChild>
                               <Link to={`/projects/edit/${project.id}`}>
-                                <Settings className="h-4 w-4" />
+                                <Pencil className="h-4 w-4" />
                               </Link>
                             </Button>
                             <Button
                               variant="destructive"
                               size="sm"
-                              onClick={() => handleDelete(project.id, project.title)}
+                              onClick={() => setProjectToDelete(project)}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -233,6 +228,11 @@ const ProjectManage = () => {
           </div>
         </div>
       </main>
+      <DeleteProjectDialog
+        project={projectToDelete}
+        onDelete={handleDelete}
+        onCancel={() => setProjectToDelete(null)}
+      />
     </div>
   );
 };

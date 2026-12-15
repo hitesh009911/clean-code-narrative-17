@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -7,30 +7,38 @@ import Navigation from "@/components/Navigation";
 import ProjectForm, { ProjectFormData } from "@/components/ProjectForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProjectsStore } from "@/stores/projectsStore";
+import { useToast } from "@/hooks/use-toast";
+import { useBfcacheGuard } from "@/hooks/useBfcacheGuard";
 
 const ProjectNew = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { addProject } = useProjectsStore();
-  
-  const [mounted, setMounted] = useState(false);
+  const { toast } = useToast();
+  useBfcacheGuard();
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (mounted && !isAuthenticated) {
+    if (!authLoading && !isAuthenticated) {
       navigate('/');
     }
-  }, [mounted, isAuthenticated, navigate]);
+  }, [authLoading, isAuthenticated, navigate]);
 
-  if (!mounted || !isAuthenticated) return null;
+  if (authLoading || !isAuthenticated) return null;
 
   const handleSubmit = async (data: ProjectFormData) => {
     const newProject = await addProject(data);
     if (newProject) {
+      toast({
+        title: "Project Created",
+        description: "Your project has been created successfully.",
+      });
       navigate('/projects/manage');
+    } else {
+      toast({
+        title: "Couldn't create project",
+        description: "Network problem or server error — your data is still in the form. Check connection and try again.",
+        variant: "destructive",
+      });
     }
   };
 
